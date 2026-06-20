@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ฐานข้อมูลอาสาสมัครกู้ภัย ส.น.ทุ่งสองห้อง</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Sarabun -->
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Sarabun', sans-serif;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #fca5a5;
+      /* Red-300 */
+      border-radius: 3px;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #ef4444;
+      /* Red-500 */
+    }
+
+    .fade-in {
+      animation: fadeIn 0.35s ease-out forwards;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* สไตล์สำหรับบัตรประจำตัวทางการ */
+    .official-border {
+      background-image: repeating-linear-gradient(-45deg, #f3f4f6, #f3f4f6 10px, #ffffff 10px, #ffffff 20px);
+    }
+  </style>
+</head>
+
+<body class="bg-zinc-50 text-zinc-800 min-h-screen flex flex-col custom-scrollbar">
+
+  <!-- ================= NOTIFICATION TOAST (แทนการใช้ alert) ================= -->
+  <div id="toast"
+    class="fixed top-5 right-5 z-[100] transform translate-y-[-20px] opacity-0 pointer-events-none transition-all duration-300 bg-zinc-900 text-white px-5 py-3 rounded-xl shadow-2xl flex items-center space-x-3 border-l-4 border-red-500">
+    <span id="toast-icon" class="text-lg">📢</span>
+    <span id="toast-message" class="text-sm font-semibold">ข้อความแจ้งเตือน</span>
+  </div>
+
+  <!-- ================= HEADER SECTION ================= -->
+  <header class="bg-zinc-900 text-white shadow-md sticky top-0 z-30 border-b-4 border-red-600">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+      <div class="flex items-center space-x-3 cursor-pointer" onclick="showMainDashboard()">
+        <!-- ตรากู้ภัยจำลอง (SVG) -->
+        <div class="bg-white p-2.5 rounded-xl shadow-lg shadow-red-500/30">
+          <svg class="w-8 h-8 text-red-600" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path
+              d="M19 10h-5V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v5H5a1 1 0 00-1 1v2a1 1 0 001 1h5v5a1 1 0 001 1h2a1 1 0 001-1v-5h5a1 1 0 001-1v-2a1 1 0 00-1-1z">
+            </path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold tracking-tight text-white">ฐานข้อมูลอาสาสมัคร ส.น.ทุ่งสองห้อง</h1>
+          <p class="text-xs text-zinc-400">ระบบตรวจสอบรายชื่อ รหัสเรียกขาน และยานพาหนะฉุกเฉิน</p>
+        </div>
+      </div>
+
+      <!-- ปุ่มเปิดโมดอลเพื่อลงทะเบียนสมาชิกใหม่ -->
+      <button onclick="openAddModal()"
+        class="w-full sm:w-auto bg-red-600 hover:bg-red-500 text-white font-bold px-5 py-2.5 rounded-xl transition duration-150 flex items-center justify-center space-x-2 shadow-lg shadow-red-600/20">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+        </svg>
+        <span>ขึ้นทะเบียนอาสาใหม่</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ================= 1. หน้าจอหลัก (MAIN VIEW) ================= -->
+  <div id="main-dashboard-view" class="fade-in">
+    <main class="max-w-7xl mx-auto px-4 py-6 w-full">
+
+      <!-- ส่วนตั้งค่า Google Apps Script -->
+      <section class="bg-amber-50 p-5 rounded-2xl border border-amber-200 shadow-sm mb-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="flex-1">
+            <label class="block text-sm font-bold text-amber-900 mb-1 flex items-center gap-2">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1">
+                </path>
+              </svg>
+              ตั้งค่า Google Apps Script URL (สำหรับเชื่อมต่อ Sheets)
+            </label>
+            <p class="text-xs text-amber-700 mb-2">*นำ URL ที่ได้จากขั้นตอน Deploy Google Apps Script
+              มาวางเพื่อเริ่มใช้งานการซิงค์ข้อมูล</p>
+            <div class="flex space-x-2">
+              <input type="text" id="scriptUrl" placeholder="วาง Web App URL ที่นี่..."
+                class="flex-1 p-2.5 border border-amber-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/50 text-sm bg-white shadow-inner">
+              <button onclick="saveScriptUrl()"
+                class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2.5 rounded-xl font-bold text-sm transition shadow-sm whitespace-nowrap">
+                บันทึก URL
+              </button>
+            </div>
+          </div>
+          <div id="url-save-success"
+            class="hidden text-green-700 bg-green-100 px-3 py-2 rounded-lg text-sm font-bold items-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+            </svg>
+            บันทึกแล้ว
+          </div>
+        </div>
+      </section>
+
+      <!-- ส่วนแสดงสถิติสรุปแบบด่วน (Quick Statistics) -->
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div class="bg-white p-4 rounded-2xl border border-zinc-200 shadow-sm flex items-center space-x-4">
+          <div class="p-3 bg-red-50 text-red-600 rounded-xl">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+              xmlns="http://www.w3.org/2000/svg">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z">
+              </path>
+            </svg>
+          </div>
+          <div>
+            <p class="text-xs font-semibold text-zinc-500 uppercase">อาสาสมัครทั้งหมด</p>
+            <p id="stat-total" class="text-2xl font-bold text-zinc-900">0 นาย</p>
+          </div>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-zinc-200 shadow-sm flex items-center space-x-4">
+          <div class="p-3 bg-rose-50 text-rose-600 rounded-xl">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+              xmlns="http://www.w3.org/2000/svg">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M19 17a2 2 0 11-4 0 2 2 0 014 0zM9 17a2 2 0 11-4 0 2 2 0 014 0z"></path>
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l2.414 2.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0">
+              </path>
+            </svg>
+          </div>
+          <div>
+            <p class="text-xs font-semibold text-zinc-500 uppercase">รถพยาบาล/รถกู้ภัย</p>
+            <p id="stat-vans" class="text-2xl font-bold text-zinc-900">0 คัน</p>
+          </div>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-zinc-200 shadow-sm flex items-center space-x-4">
+          <div class="p-3 bg-orange-50 text-orange-600 rounded-xl">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+              xmlns="http://www.w3.org/2000/svg">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+            </svg>
+          </div>
+          <div>
+            <p class="text-xs font-semibold text-zinc-500 uppercase">จยย. เคลื่อนที่เร็ว</p>
+            <p id="stat-motorcycles" class="text-2xl font-bold text-zinc-900">0 คัน</p>
+          </div>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-zinc-200 shadow-sm flex items-center space-x-4">
+          <div class="p-3 bg-zinc-100 text-zinc-600 rounded-xl">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+              xmlns="http://www.w3.org/2000/svg">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z">
+              </path>
+            </svg>
+          </div>
+          <div>
+            <p class="text-xs font-semibold text-zinc-500 uppercase">ประจำศูนย์วิทยุ/จุด</p>
+            <p id="stat-assistants" class="text-2xl font-bold text-zinc-900">0 นาย</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ส่วนควบคุมการค้นหาและกรองข้อมูล (Filters Section) -->
+      <section
+        class="bg-white p-5 rounded-2xl border border-zinc-200 shadow-sm mb-6 flex flex-col md:flex-row gap-4 items-center">
+        <!-- ช่องค้นหาอัจฉริยะ -->
+        <div class="relative w-full md:flex-1">
+          <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+            <svg class="w-5 h-5 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+              xmlns="http://www.w3.org/2000/svg">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+            </svg>
+          </div>
+          <input id="search-input" type="text" placeholder="ค้นหาชื่อ, รหัสเรียกขาน, มูลนิธิ, เขตพื้นที่..."
+            oninput="handleSearchAndFilters()"
+            class="w-full pl-11 pr-10 py-2.5 bg-zinc-50 border border-zinc-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition text-sm" />
+          <button onclick="clearSearch()"
+            class="absolute inset-y-0 right-0 pr-3 flex items-center text-zinc-400 hover:text-zinc-600">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+              xmlns="http://www.w3.org/2000/svg">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+
+        <!-- ฟิลเตอร์เลือกแผนก/มูลนิธิ -->
+        <div class="w-full md:w-56">
+          <select id="filter-dept" onchange="handleSearchAndFilters()"
+            class="w-full px-3 py-2.5 bg-zinc-50 border border-zinc-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition text-sm text-zinc-700">
+            <option value="all">ทุกสังกัดมูลนิธิ</option>
+          </select>
+        </div>
+
+        <!-- ฟิลเตอร์เลือกประเภทพาหนะ -->
+        <div class="w-full md:w-56">
+          <select id="filter-vehicle" onchange="handleSearchAndFilters()"
+            class="w-full px-3 py-2.5 bg-zinc-50 border border-zinc-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition text-sm text-zinc-700">
+            <option value="all">ประเภทยานพาหนะทั้งหมด</option>
+            <option value="has_vehicle">เฉพาะผู้มีพาหนะส่วนตัว/มูลนิธิ</option>
+            <option value="van">เฉพาะรถพยาบาล/รถกู้ภัย</option>
+            <option value="motorcycle">เฉพาะจักรยานยนต์เคลื่อนที่เร็ว</option>
+            <option value="none">ประจำจุด/ศูนย์วิทยุ (ไม่มีพาหนะ)</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- ส่วนหัวตารางสรุป -->
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="font-bold text-zinc-800 text-lg flex items-center space-x-2">
+          <span>ทำเนียบอาสาสมัครที่ขึ้นทะเบียน</span>
+          <span id="member-count-badge" class="bg-red-100 text-red-700 text-xs px-2.5 py-0.5 rounded-full font-bold">
+            0 รายการ
+          </span>
+        </h2>
+      </div>
+
+      <!-- ส่วนแสดงตารางรายชื่อกำลังพลทั้งหมดในรูปแบบ Grid การ์ดที่หรูหรา -->
+      <div id="member-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- สมาชิกจะถูกเรนเดอร์ลงในการ์ดส่วนนี้ -->
+      </div>
+
+    </main>
+  </div>
+
+  <!-- ================= 2. หน้าแสดงรายละเอียดประวัติส่วนตัวแบบทางการ (OFFICIAL PROFILE VIEW) ================= -->
+  <div id="official-profile-view" class="hidden-view fade-in">
+    <main class="max-w-4xl mx-auto px-4 py-8">
+
+      <!-- แผงควบคุมและปุ่มย้อนกลับ -->
+      <div
+        class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 bg-white p-4 rounded-2xl border border-zinc-200 shadow-sm">
+        <button onclick="showMainDashboard()"
+          class="flex items-center space-x-2 px-4 py-2 border border-zinc-200 rounded-xl text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50 font-bold transition text-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18">
+            </path>
+          </svg>
+          <span>ย้อนกลับเมนูหลัก</span>
+        </button>
+
+        <div class="flex items-center gap-2 w-full sm:w-auto">
+          <!-- ปุ่มแก้ไข -->
+          <button id="official-edit-btn"
+            class="flex-1 sm:flex-none flex items-center justify-center space-x-2 px-4 py-2 bg-zinc-800 hover:bg-zinc-700 text-white rounded-xl font-bold transition text-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z">
+              </path>
+            </svg>
+            <span>แก้ไขประวัติ</span>
+          </button>
+          <!-- ปุ่มลบ -->
+          <button id="official-delete-btn"
+            class="flex-1 sm:flex-none flex items-center justify-center space-x-2 px-4 py-2 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-xl font-bold transition text-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16">
+              </path>
+            </svg>
+            <span>ลบข้อมูล</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- สไลด์โครงสร้างประวัติกู้ภัยทางการ -->
+      <div id="official-profile-sheet"
+        class="bg-white rounded-3xl border border-zinc-200 shadow-2xl overflow-hidden relative">
+
+        <!-- แถบด้านบนแสดงความสำคัญของแฟ้มประวัติ -->
+        <div
+          class="bg-red-600 text-white py-4 px-6 text-center uppercase tracking-wider font-extrabold text-sm border-b-4 border-zinc-900 flex justify-between items-center">
+          <span>แฟ้มประวัติกำลังพลผู้ปฏิบัติการ</span>
+          <span class="text-xs bg-black/30 px-3 py-1 rounded-full font-mono">CONFIDENTIAL</span>
+        </div>
+
+        <div class="p-6 md:p-10 space-y-8 relative">
+          <!-- ลายน้ำจำลองเบื้องหลัง (Watermark) -->
+          <div class="absolute inset-0 flex items-center justify-center opacity-[0.02] pointer-events-none select-none">
+            <svg class="w-96 h-96 text-red-600" fill="currentColor" viewBox="0 0 24 24">
+              <path
+                d="M19 10h-5V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v5H5a1 1 0 00-1 1v2a1 1 0 001 1h5v5a1 1 0 001 1h2a1 1 0 001-1v-5h5a1 1 0 001-1v-2a1 1 0 00-1-1z">
+              </path>
+            </svg>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-8 items-start relative z-10">
+
+            <!-- รูปถ่ายอาสาสมัครแบบเป็นทางการ (กรอบขาวมีเงาและขอบประดาษ) -->
+            <div class="md:col-span-1 flex flex-col items-center">
+              <div
+                class="w-56 h-56 rounded-2xl overflow-hidden shadow-xl border-4 border-zinc-100 bg-zinc-50 relative group official-border p-2">
+                <div class="w-full h-full rounded-xl overflow-hidden relative bg-zinc-100">
+                  <img id="profile-detail-image" src="" alt="รูปถ่ายอาสาสมัคร" class="w-full h-full object-cover">
+                </div>
+              </div>
+              <div class="text-center mt-3">
+                <span
+                  class="bg-zinc-100 text-zinc-700 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
+                  รูปถ่ายพนักงานหน่วยกู้ชีพ
+                </span>
+              </div>
+            </div>
+
+            <!-- ข้อมูลทางทะเบียนส่วนบุคคล -->
+            <div class="md:col-span-2 space-y-6">
+
+              <!-- ชื่อ-นามสกุลใหญ่ชัดเจน -->
+              <div>
+                <p class="text-xs font-bold text-red-600 uppercase tracking-widest">ชื่อ - นามสกุลผู้ปฏิบัติหน้าที่</p>
+                <h3 id="profile-detail-fullname" class="text-3xl font-extrabold text-zinc-900 mt-1">สมชาย ชนะภัย</h3>
+              </div>
+
+              <!-- รายละเอียดแบ่งเป็นข้อมูลส่วนบุคคล -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 border-t border-zinc-200 pt-4">
+                <div>
+                  <p class="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">รหัสเรียกขานประจำตัว</p>
+                  <p id="profile-detail-id" class="text-lg font-black text-red-600 mt-0.5">นครบาล-101</p>
+                </div>
+                <div>
+                  <p class="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">วัน / เดือน / ปีเกิด</p>
+                  <p id="profile-detail-dob" class="text-sm font-semibold text-zinc-800 mt-0.5">-</p>
+                </div>
+                <div>
+                  <p class="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">สังกัดมูลนิธิ /
+                    หน่วยงานร่วมปฏิบัติการ</p>
+                  <p id="profile-detail-department" class="text-sm font-semibold text-zinc-800 mt-0.5">-</p>
+                </div>
+                <div>
+                  <p class="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">จุดจอด / เขตพื้นที่ในการดูแล
+                  </p>
+                  <p id="profile-detail-station" class="text-sm font-semibold text-zinc-800 mt-0.5">-</p>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+
+          <!-- ทะเบียนยานพาหนะและเครื่องจักรกลฉุกเฉิน -->
+          <div class="border-t border-zinc-200 pt-8 relative z-10">
+            <h4 class="text-xs font-bold text-zinc-500 uppercase tracking-widest mb-4">
+              ทะเบียนและข้อมูลยานพาหนะกู้ชีพหลัก</h4>
+
+            <div id="profile-detail-vehicle-container" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <!-- ข้อมูลตัวหนังสือรถ -->
+              <div class="bg-zinc-50 p-6 rounded-2xl border border-zinc-200 flex flex-col justify-between">
+                <div>
+                  <p class="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">ประเภทพาหนะปฏิบัติการ</p>
+                  <p id="profile-detail-vehicle-type" class="text-base font-bold text-zinc-800 mt-1">รถตู้กู้ชีพฉุกเฉิน
+                  </p>
+
+                  <p class="text-[11px] font-bold text-zinc-400 uppercase tracking-wider mt-4">เครื่องหมาย / ยี่ห้อ
+                    และเลขทะเบียนรถ</p>
+                  <p id="profile-detail-vehicle-name" class="text-base font-semibold text-zinc-700 mt-1">Toyota Commuter
+                    (ทะเบียน ฮภ-4321 กทม)</p>
+                </div>
+
+                <div class="mt-4 pt-4 border-t border-zinc-200 text-xs text-zinc-500">
+                  ⚠️ ผู้ขับขี่และผู้ครอบครองต้องได้รับอนุญาตสัญญานไฟฉุกเฉินตามกฎหมายกู้ภัยทางบก
+                </div>
+              </div>
+
+              <!-- รูปถ่ายรถ -->
+              <div class="w-full">
+                <div
+                  class="rounded-2xl overflow-hidden border border-zinc-200 shadow-md h-52 bg-zinc-100 flex items-center justify-center">
+                  <img id="profile-detail-vehicle-image" src="" alt="รูปถ่ายยานพาหนะ"
+                    class="w-full h-full object-cover">
+                </div>
+              </div>
+            </div>
+
+            <!-- ข้อความหากไม่มีรถประจำตัว -->
+            <div id="profile-detail-no-vehicle"
+              class="hidden p-6 bg-zinc-100 rounded-2xl border border-dashed border-zinc-300 text-center text-zinc-500">
+              🚫 สมาชิกปฏิบัติการประจำห้องวิทยุ / เป็นกำลังสนับสนุนจุดจอด ไม่มีรถประจำตำแหน่งกู้ภัย
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- แถบล่างแฟ้มประวัติแบบทางราชการ -->
+        <div
+          class="bg-zinc-100 py-3 px-6 text-center text-[10px] text-zinc-500 font-bold tracking-widest border-t border-zinc-200">
+          ระบบสารสนเทศทะเบียนกู้ภัย • กองบังคับการกู้ภัย ส.น.ทุ่งสองห้อง
+        </div>
+
+      </div>
+
+      <!-- ปุ่มคัดลอกข้อมูลแบบสากล -->
+      <div class="mt-6 flex justify-center">
+        <button onclick="copyProfileToClipboard()"
+          class="w-full sm:w-auto bg-zinc-900 hover:bg-zinc-800 text-white font-bold px-8 py-3.5 rounded-xl transition shadow-xl flex items-center justify-center space-x-2">
+          <svg class="w-5 h-5 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3">
+            </path>
+          </svg>
+          <span>คัดลอกประวัติข้อความทั้งหมดไปยังคลิปบอร์ด</span>
+        </button>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- ================= FOOTER SECTION ================= -->
+  <footer class="bg-zinc-900 text-zinc-400 py-6 text-center text-xs border-t border-zinc-800 mt-auto">
+    <div class="max-w-7xl mx-auto px-4">
+      ฐานข้อมูลอาสาสมัคร ส.น.ทุ่งสองห้อง • พัฒนาด้วยเทคโนโลยี HTML5 / CSS / JavaScript (Local-first Database)
+    </div>
+  </footer>
+
+  <!-- ================= MODAL: DELETE CONFIRMATION ================= -->
+  <div id="delete-modal"
+    class="fixed inset-0 z-[60] overflow-y-auto hidden flex items-center justify-center bg-zinc-900/80 backdrop-blur-sm p-4 fade-in">
+    <div class="bg-white rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl border border-zinc-200 text-center p-6">
+      <div class="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto mb-4">
+        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16">
+          </path>
+        </svg>
+      </div>
+      <h3 class="text-xl font-black text-zinc-900 mb-2">ยืนยันการลบข้อมูล</h3>
+      <p class="text-sm text-zinc-500 mb-6">คุณแน่ใจหรือไม่ว่าต้องการลบข้อมูลของ <br><span id="delete-member-name"
+          class="font-bold text-red-600"></span> ? <br>การกระทำนี้ไม่สามารถกู้คืนได้</p>
+      <div class="flex space-x-3">
+        <button onclick="closeDeleteModal()"
+          class="flex-1 py-2.5 border border-zinc-200 rounded-xl hover:bg-zinc-50 font-bold text-sm text-zinc-600 transition">ยกเลิก</button>
+        <button onclick="executeDelete()"
+          class="flex-1 py-2.5 bg-red-600 hover:bg-red-500 text-white rounded-xl shadow-lg shadow-red-600/20 font-bold text-sm transition">ยืนยันการลบ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: REGISTER / EDIT MEMBER ================= -->
+  <div id="add-modal"
+    class="fixed inset-0 z-50 overflow-y-auto hidden flex items-center justify-center bg-zinc-900/70 backdrop-blur-sm p-4 fade-in">
+    <div class="bg-white rounded-2xl w-full max-w-xl overflow-hidden shadow-2xl border border-zinc-200 my-8">
+
+      <div class="p-5 bg-red-700 text-white flex justify-between items-center sticky top-0 z-10">
+        <h3 class="text-lg font-bold flex items-center space-x-2">
+          <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path
+              d="M19 10h-5V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v5H5a1 1 0 00-1 1v2a1 1 0 001 1h5v5a1 1 0 001 1h2a1 1 0 001-1v-5h5a1 1 0 001-1v-2a1 1 0 00-1-1z">
+            </path>
+          </svg>
+          <span id="modal-title-text">ขึ้นทะเบียนอาสาสมัครและยานพาหนะ</span>
+        </h3>
+        <button onclick="closeAddModal()" class="text-red-200 hover:text-white transition" type="button">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <form id="member-form" onsubmit="saveNewMember(event)"
+        class="p-6 space-y-4 max-h-[75vh] overflow-y-auto custom-scrollbar">
+
+        <div id="form-error-alert"
+          class="p-3 bg-red-50 border border-red-200 text-red-700 text-xs font-semibold rounded-xl hidden items-center space-x-2">
+          <span>⚠️</span>
+          <span id="form-error-message">กรุณากรอกข้อมูลให้ครบถ้วน</span>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-zinc-600 uppercase mb-2">รูปถ่ายอาสาสมัคร</label>
+          <div class="flex items-center space-x-4">
+            <div id="member-img-preview-container"
+              class="relative w-20 h-20 rounded-2xl overflow-hidden border-2 border-dashed border-zinc-300 bg-zinc-50 flex items-center justify-center">
+              <span id="member-img-preview-placeholder" class="text-zinc-400 text-center">
+                <svg class="w-8 h-8 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                </svg>
+              </span>
+              <img id="member-img-preview" class="w-full h-full object-cover hidden" alt="พรีวิวรูปอาสา">
+            </div>
+
+            <div class="flex-1">
+              <label
+                class="inline-block px-4 py-2 bg-white border border-zinc-300 hover:bg-zinc-50 text-zinc-700 text-xs font-bold rounded-xl cursor-pointer shadow-sm transition">
+                <span>อัปโหลดรูปถ่าย...</span>
+                <input type="file" id="input-member-img" accept="image/*" onchange="previewImage(this, 'member')"
+                  class="hidden" />
+              </label>
+              <button type="button" id="btn-remove-member-img" onclick="removeUploadedImage('member')"
+                class="hidden ml-2 px-3 py-2 text-red-600 hover:text-red-700 text-xs font-semibold">
+                ลบรูปออก
+              </button>
+              <p class="text-[10px] text-zinc-400 mt-1">ขนาดแนะนำไม่เกิน 2MB รองรับไฟล์รูปภาพทั่วไป</p>
+            </div>
+          </div>
+        </div>
+
+        <hr class="border-zinc-150 my-2" />
+
+        <div>
+          <label class="block text-xs font-bold text-zinc-600 uppercase mb-1.5">รหัสประจำตัวอาสา / รหัสเรียกขาน
+            *</label>
+          <input type="text" id="new-member-id" required placeholder="เช่น ป่อเต็กตึ๊ง-101, ร่วมกตัญญู-45"
+            class="w-full px-3.5 py-2 border border-zinc-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 text-sm bg-zinc-50 font-semibold text-zinc-900" />
+          <p class="text-[10px] text-zinc-400 mt-1">ห้ามระบุซ้ำกับรหัสเรียกขานที่มีอยู่แล้วในระบบ</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-zinc-600 uppercase mb-1.5">ชื่อจริง *</label>
+            <input type="text" id="new-first-name" required placeholder="เช่น สมเกียรติ"
+              class="w-full px-3.5 py-2 border border-zinc-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 text-sm bg-zinc-50" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-zinc-600 uppercase mb-1.5">นามสกุล *</label>
+            <input type="text" id="new-last-name" required placeholder="เช่น ช่วยเหลือดี"
+              class="w-full px-3.5 py-2 border border-zinc-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 text-sm bg-zinc-50" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-zinc-600 uppercase mb-1.5">วัน/เดือน/ปี เกิด *</label>
+            <input type="text" id="new-dob" required placeholder="เช่น 12 เมษายน 2530"
+              class="w-full px-3.5 py-2 border border-zinc-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 text-sm bg-zinc-50" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-zinc-600 uppercase mb-1.5">สังกัดมูลนิธิ / หน่วยงาน *</label>
+            <input type="text" id="new-dept" required placeholder="เช่น มูลนิธิร่วมกตัญญู"
+              class="w-full px-3.5 py-2 border border-zinc-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 text-sm bg-zinc-50" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-zinc-600 uppercase mb-1.5">จุดจอด / เขตพื้นที่รับผิดชอบ *</label>
+          <input type="text" id="new-station" required placeholder="เช่น จุด สน.บางซื่อ, เขตพญาไท"
+            class="w-full px-3.5 py-2 border border-zinc-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 text-sm bg-zinc-50" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-zinc-600 uppercase mb-2">ระบุประเภทพาหนะกู้ชีพ/กู้ภัยที่ใช้หลัก
+            *</label>
+          <div class="grid grid-cols-3 gap-3">
+            <button type="button" id="btn-vehicle-none" onclick="selectVehicleType('none')"
+              class="p-3 border-2 border-zinc-400 bg-zinc-50 text-zinc-800 rounded-xl text-center text-xs font-bold transition flex flex-col items-center justify-center space-y-1">
+              <span>📻</span>
+              <span>ประจำศูนย์/ไม่มีรถ</span>
+            </button>
+            <button type="button" id="btn-vehicle-van" onclick="selectVehicleType('van')"
+              class="p-3 border border-zinc-200 text-zinc-600 rounded-xl text-center text-xs font-bold transition flex flex-col items-center justify-center space-y-1">
+              <span>🚑</span>
+              <span>รถพยาบาล/รถกู้ภัย</span>
+            </button>
+            <button type="button" id="btn-vehicle-motorcycle" onclick="selectVehicleType('motorcycle')"
+              class="p-3 border border-zinc-200 text-zinc-600 rounded-xl text-center text-xs font-bold transition flex flex-col items-center justify-center space-y-1">
+              <span>🏍️</span>
+              <span>จยย.เคลื่อนที่เร็ว</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="vehicle-details-section" class="hidden p-4 bg-red-50 border border-red-100 rounded-2xl space-y-4">
+
+          <div>
+            <label class="block text-xs font-bold text-zinc-600 uppercase mb-1.5">ข้อมูลและเลขทะเบียนรถฉุกเฉิน *</label>
+            <input type="text" id="new-vehicle-name" placeholder="เช่น รถตู้ Toyota Commuter (ทะเบียน นข-9999 กทม)"
+              class="w-full px-3.5 py-2 border border-zinc-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 text-sm bg-white" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-zinc-600 uppercase mb-2">รูปถ่ายยานพาหนะ (จริง)</label>
+            <div
+              class="border-2 border-zinc-300 border-dashed rounded-xl p-4 bg-white text-center relative flex flex-col items-center justify-center">
+
+              <div id="vehicle-img-preview-container" class="hidden text-center w-full">
+                <img id="vehicle-img-preview"
+                  class="mx-auto max-h-36 rounded-lg object-contain border border-zinc-200 shadow" alt="พรีวิวภาพพาหนะ">
+                <button type="button" onclick="removeUploadedImage('vehicle')"
+                  class="mt-2 text-xs font-bold text-red-600 hover:text-red-500 inline-block">
+                  ลบรูปยานพาหนะนี้
+                </button>
+              </div>
+
+              <div id="vehicle-img-upload-prompt" class="space-y-2">
+                <svg class="mx-auto h-10 w-10 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z">
+                  </path>
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                </svg>
+                <div class="text-xs text-zinc-600">
+                  <label
+                    class="relative cursor-pointer bg-white rounded-md font-bold text-red-600 hover:text-red-500 focus-within:outline-none">
+                    <span>เลือกอัปโหลดรูปถ่ายพาหนะกู้ภัย</span>
+                    <input type="file" id="input-vehicle-img" accept="image/*" onchange="previewImage(this, 'vehicle')"
+                      class="hidden" />
+                  </label>
+                </div>
+                <p class="text-[10px] text-zinc-400">PNG, JPG, JPEG ขนาดไฟล์ภาพไม่ควรเกิน 2MB</p>
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+
+        <div class="flex space-x-3 pt-4 border-t border-zinc-100 sticky bottom-0 bg-white z-10 pb-2">
+          <button type="button" onclick="closeAddModal()"
+            class="flex-1 py-2.5 border border-zinc-200 rounded-xl hover:bg-zinc-50 transition font-bold text-sm text-zinc-600">
+            ยกเลิก
+          </button>
+          <button type="submit" id="modal-submit-btn-text"
+            class="flex-1 py-2.5 bg-red-600 hover:bg-red-500 text-white rounded-xl shadow-lg shadow-red-600/15 transition font-bold text-sm">
+            บันทึกข้อมูลอาสาสมัคร
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= JAVASCRIPT LOGIC ================= -->
+  <script>
+    // === ฐานข้อมูลอาสาสมัครเริ่มต้น (Mock Rescue Database) ===
+    let membersList = [
+      {
+        id: "นครบาล-101",
+        firstName: "สมเกียรติ",
+        lastName: "ใจมุ่งช่วยเหลือ",
+        dob: "15 พฤษภาคม 2532",
+        department: "มูลนิธิป่อเต็กตึ๊ง",
+        vehicleType: "van",
+        vehicleName: "รถตู้กู้ชีพฉุกเฉิน Toyota Commuter (ทะเบียน ฮภ-4321)",
+        policeStation: "จุดจอด สน.ทุ่งสองห้อง",
+        avatarColor: "bg-blue-600",
+        memberImage: "",
+        vehicleImage: ""
+      },
+      {
+        id: "ทุ่งสองห้อง-55",
+        firstName: "วิศรุต",
+        lastName: "ว่องไว",
+        dob: "28 ตุลาคม 2535",
+        department: "มูลนิธิร่วมกตัญญู",
+        vehicleType: "motorcycle",
+        vehicleName: "รถจักรยานยนต์เคลื่อนที่เร็ว Honda ADV (ทะเบียน 1กข-999)",
+        policeStation: "จุดจอด สน.ทุ่งสองห้อง",
+        avatarColor: "bg-green-600",
+        memberImage: "",
+        vehicleImage: ""
+      }
+    ];
+
+    let currentSelectedId = "นครบาล-101";
+    let selectedVehicleTypeForForm = "none";
+    let base64MemberImage = "";
+    let base64VehicleImage = "";
+    let editingMemberId = null; // null = เพิ่มใหม่, string = แก้ไข ID นั้นอยู่
+    let memberToDeleteId = null;
+
+    window.addEventListener('DOMContentLoaded', () => {
+      // โหลด URL ที่เคยบันทึกไว้
+      loadScriptUrl();
+
+      // โหลดฐานข้อมูลจาก LocalStorage
+      const savedData = localStorage.getItem('RESCUE_MEMBERS_DB');
+      if (savedData) {
+        try {
+          membersList = JSON.parse(savedData);
+        } catch (e) {
+          console.error("ไม่สามารถถอดรหัสฐานข้อมูลเดิมได้ กำลังใช้ฐานข้อมูลดีฟอลต์แทน");
+        }
+      }
+
+      populateDepartmentFilter();
+      updateDashboard();
+      handleSearchAndFilters();
+    });
+
+    // === การจัดการ Google Apps Script URL ===
+    function loadScriptUrl() {
+      const savedUrl = localStorage.getItem('APPS_SCRIPT_URL');
+      if (savedUrl) {
+        document.getElementById('scriptUrl').value = savedUrl;
+      }
+    }
+
+    function saveScriptUrl() {
+      const url = document.getElementById('scriptUrl').value.trim();
+      localStorage.setItem('APPS_SCRIPT_URL', url);
+
+      // แสดงสัญลักษณ์ว่าสำเร็จ
+      const successMsg = document.getElementById('url-save-success');
+      successMsg.classList.remove('hidden');
+      successMsg.classList.add('flex');
+      setTimeout(() => {
+        successMsg.classList.add('hidden');
+        successMsg.classList.remove('flex');
+      }, 3000);
+
+      showToast("💾", "บันทึก URL ระบบซิงค์ข้อมูลเรียบร้อยแล้ว");
+    }
+
+    // === ฟังก์ชันสำหรับ Toast แจ้งเตือนข้อความแทน Alert ===
+    function showToast(icon, message) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-icon').innerText = icon;
+      document.getElementById('toast-message').innerText = message;
+
+      toast.classList.remove('opacity-0', 'translate-y-[-20px]', 'pointer-events-none');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-[-20px]', 'pointer-events-none');
+      }, 3500);
+    }
+
+    // === อัปเดตสถิติตัวเลข Dashboardหลัก ===
+    function updateDashboard() {
+      const total = membersList.length;
+      const vans = membersList.filter(m => m.vehicleType === 'van').length;
+      const motorcycles = membersList.filter(m => m.vehicleType === 'motorcycle').length;
+      const assistants = membersList.filter(m => m.vehicleType === 'none').length;
+
+      document.getElementById('stat-total').innerText = `${total} นาย`;
+      document.getElementById('stat-vans').innerText = `${vans} คัน`;
+      document.getElementById('stat-motorcycles').innerText = `${motorcycles} คัน`;
+      document.getElementById('stat-assistants').innerText = `${assistants} นาย`;
+    }
+
+    // === สร้างประเภทรายชื่อหน่วยงานใน Filter กรอง ===
+    function populateDepartmentFilter() {
+      const filterSelect = document.getElementById('filter-dept');
+      filterSelect.innerHTML = '<option value="all">ทุกสังกัดมูลนิธิ</option>';
+
+      const departmentsSet = new Set(membersList.map(m => m.department));
+      departmentsSet.forEach(dept => {
+        const option = document.createElement('option');
+        option.value = dept;
+        option.innerText = dept;
+        filterSelect.appendChild(option);
+      });
+    }
+
+    // === ตัวจัดการปุ่มและคีย์สืบค้นข้อมูลอาสา ===
+    function handleSearchAndFilters() {
+      const searchValue = document.getElementById('search-input').value.toLowerCase().trim();
+      const deptFilter = document.getElementById('filter-dept').value;
+      const vehicleFilter = document.getElementById('filter-vehicle').value;
+
+      const filtered = membersList.filter(m => {
+        const fullName = `${m.firstName} ${m.lastName}`.toLowerCase();
+        const searchMatch =
+          fullName.includes(searchValue) ||
+          m.id.toLowerCase().includes(searchValue) ||
+          m.department.toLowerCase().includes(searchValue) ||
+          m.policeStation.toLowerCase().includes(searchValue);
+
+        const deptMatch = (deptFilter === 'all') || (m.department === deptFilter);
+
+        let vehicleMatch = true;
+        if (vehicleFilter === 'has_vehicle') {
+          vehicleMatch = (m.vehicleType !== 'none');
+        } else if (vehicleFilter !== 'all') {
+          vehicleMatch = (m.vehicleType === vehicleFilter);
+        }
+
+        return searchMatch && deptMatch && vehicleMatch;
+      });
+
+      renderMemberList(filtered);
+    }
+
+    function clearSearch() {
+      document.getElementById('search-input').value = "";
+      handleSearchAndFilters();
+    }
+
+    // === แสดงรายการบัตร/รายชื่ออาสาสมัครในหน้าแรก ===
+    function renderMemberList(membersToRender) {
+      const listContainer = document.getElementById('member-grid');
+      const countBadge = document.getElementById('member-count-badge');
+
+      countBadge.innerText = `${membersToRender.length} รายการ`;
+      listContainer.innerHTML = "";
+
+      if (membersToRender.length === 0) {
+        listContainer.innerHTML = `
+          <div class="col-span-1 md:col-span-2 lg:col-span-3 p-8 bg-white border rounded-2xl text-center text-zinc-500">
+            <svg class="w-12 h-12 text-zinc-300 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            <p class="font-semibold text-zinc-700">ไม่พบข้อมูลอาสาสมัคร</p>
+            <p class="text-xs text-zinc-400 mt-1">ไม่มีข้อมูลที่ตรงตามเงื่อนไขการค้นหาในทำเนียบ</p>
+          </div>
+        `;
+        return;
+      }
+
+      membersToRender.forEach(member => {
+        // จัดการเรื่องรูปภาพประจำตัว
+        const imageHTML = member.memberImage
+          ? `<img src="${member.memberImage}" alt="รูปถ่ายอาสาสมัคร" class="w-16 h-16 object-cover rounded-xl border border-zinc-200">`
+          : `<div class="w-16 h-16 ${member.avatarColor || 'bg-zinc-600'} text-white font-extrabold rounded-xl flex items-center justify-center text-xl shadow-sm">${member.firstName.charAt(0)}</div>`;
+
+        // สติกเกอร์ประเภทของพาหนะ
+        let vehicleBadgeHTML = "";
+        if (member.vehicleType === 'van') {
+          vehicleBadgeHTML = `<span class="bg-rose-100 text-rose-800 text-[10px] font-bold px-2.5 py-0.5 rounded-full">🚑 รถพยาบาลกู้ภัย</span>`;
+        } else if (member.vehicleType === 'motorcycle') {
+          vehicleBadgeHTML = `<span class="bg-orange-100 text-orange-800 text-[10px] font-bold px-2.5 py-0.5 rounded-full">🏍️ จยย. เคลื่อนที่เร็ว</span>`;
+        } else {
+          vehicleBadgeHTML = `<span class="bg-zinc-100 text-zinc-700 text-[10px] font-bold px-2.5 py-0.5 rounded-full">📻 ประจำศูนย์กู้ชีพ</span>`;
+        }
+
+        const card = document.createElement('div');
+        card.className = "bg-white p-5 rounded-2xl border border-zinc-200 shadow-sm hover:shadow-lg hover:border-red-500/30 transition duration-200 flex flex-col justify-between";
+
+        card.innerHTML = `
+          <div>
+            <div class="flex items-start justify-between gap-2 mb-3">
+              <div class="flex items-center space-x-3">
+                ${imageHTML}
+                <div>
+                  <h4 class="font-extrabold text-zinc-900 text-base leading-tight">${member.firstName} ${member.lastName}</h4>
+                  <p class="text-[11px] text-red-600 font-bold mt-0.5">${member.id}</p>
+                </div>
+              </div>
+              <div class="flex-shrink-0">
+                ${vehicleBadgeHTML}
+              </div>
+            </div>
+            
+            <div class="space-y-1.5 text-xs text-zinc-500 mt-4 border-t border-zinc-100 pt-3">
+              <p><strong>สังกัด:</strong> ${member.department}</p>
+              <p><strong>จุดปฏิบัติการ:</strong> ${member.policeStation}</p>
+              ${member.vehicleType !== 'none' ? `<p class="truncate"><strong>พาหนะ:</strong> ${member.vehicleName}</p>` : ''}
+            </div>
+          </div>
+          
+          <div class="mt-5 pt-3 border-t border-zinc-100 flex gap-2">
+            <!-- ปุ่มแสดงประวัติทางการ -->
+            <button 
+              onclick="showOfficialProfile('${member.id}')"
+              class="flex-1 bg-red-50 hover:bg-red-100 text-red-600 font-bold py-2 px-3 rounded-xl text-xs transition text-center flex items-center justify-center space-x-1"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 21h7a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v11m0 5l4.879-4.879m0 0a3 3 0 104.243-4.242 3 3 0 00-4.243 4.242z"></path></svg>
+              <span>เปิดประวัติแบบทางการ</span>
+            </button>
+            
+            <div class="flex gap-1">
+              <!-- แก้ไขด่วน -->
+              <button 
+                onclick="openEditModal('${member.id}')"
+                class="bg-zinc-100 hover:bg-zinc-200 text-zinc-700 p-2 rounded-xl transition"
+                title="แก้ไขข้อมูล"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+              </button>
+              
+              <!-- ลบด่วน -->
+              <button 
+                onclick="confirmDelete('${member.id}')"
+                class="bg-red-50 hover:bg-red-100 text-red-600 p-2 rounded-xl transition"
+                title="ลบข้อมูล"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+              </button>
+            </div>
+          </div>
+        `;
+        listContainer.appendChild(card);
+      });
+    }
+
+    // === นำทางกลับสู่หน้าทำเนียบหลัก ===
+    function showMainDashboard() {
+      document.getElementById('official-profile-view').classList.add('hidden-view');
+      document.getElementById('main-dashboard-view').classList.remove('hidden-view');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // === เปิดหน้าประวัติผู้ปฏิบัติการแบบเป็นทางการ (OFFICIAL PROFILE VIEW) ===
+    function showOfficialProfile(memberId) {
+      const member = membersList.find(m => m.id === memberId);
+      if (!member) {
+        showToast("⚠️", "ไม่พบข้อมูลสารสนเทศของอาสาสมัครท่านนี้");
+        return;
+      }
+
+      currentSelectedId = memberId;
+
+      // ปิดหน้ากระดานหลัก เปิดหน้าประวัติใหม่ขึ้นมา
+      document.getElementById('main-dashboard-view').classList.add('hidden-view');
+      document.getElementById('official-profile-view').classList.remove('hidden-view');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      // แมปชุดข้อมูลลงแผ่นประวัติราชการ
+      document.getElementById('profile-detail-fullname').innerText = `${member.firstName} ${member.lastName}`;
+      document.getElementById('profile-detail-id').innerText = member.id;
+      document.getElementById('profile-detail-dob').innerText = member.dob || "-";
+      document.getElementById('profile-detail-department').innerText = member.department || "-";
+      document.getElementById('profile-detail-station').innerText = member.policeStation || "-";
+
+      // รูปภาพอาสา
+      const detailImage = document.getElementById('profile-detail-image');
+      if (member.memberImage) {
+        detailImage.src = member.memberImage;
+        detailImage.classList.remove('hidden');
+      } else {
+        // หากไม่มีรูปอาสาให้วาดรูปจำลองตัวอักษรแทน
+        detailImage.src = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23ef4444'/><text x='50' y='65' font-size='45' font-family='Arial' font-weight='bold' fill='white' text-anchor='middle'>" + encodeURIComponent(member.firstName.charAt(0)) + "</text></svg>";
+      }
+
+      // ตรวจสอบจัดการรถกู้ชีพ
+      const vehicleContainer = document.getElementById('profile-detail-vehicle-container');
+      const noVehicleMessage = document.getElementById('profile-detail-no-vehicle');
+
+      if (member.vehicleType === 'none') {
+        vehicleContainer.classList.add('hidden');
+        noVehicleMessage.classList.remove('hidden');
+      } else {
+        vehicleContainer.classList.remove('hidden');
+        noVehicleMessage.classList.add('hidden');
+
+        // จัดการประเภทและรายละเอียดรถ
+        document.getElementById('profile-detail-vehicle-type').innerText = member.vehicleType === 'van' ? '🚑 รถพยาบาลกู้ชีพ / รถสัญญานไฟฉุกเฉิน' : '🏍️ รถจักรยานยนต์เคลื่อนที่เร็ว';
+        document.getElementById('profile-detail-vehicle-name').innerText = member.vehicleName || "-";
+
+        // รูปถ่ายรถ
+        const vehicleImageEl = document.getElementById('profile-detail-vehicle-image');
+        if (member.vehicleImage) {
+          vehicleImageEl.src = member.vehicleImage;
+          vehicleImageEl.classList.remove('hidden');
+        } else {
+          // หากไม่มีรูปยานพาหนะ ใช้ไอคอนกราฟิกทดแทน
+          vehicleImageEl.src = member.vehicleType === 'van'
+            ? "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='100' viewBox='0 0 200 100'><rect width='200' height='100' fill='%23fee2e2'/><text x='100' y='55' font-size='12' font-family='Sarabun' fill='%23ef4444' text-anchor='middle'>ภาพจำลอง: รถพยาบาล / รถกู้ภัย</text></svg>"
+            : "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='100' viewBox='0 0 200 100'><rect width='200' height='100' fill='%23ffedd5'/><text x='100' y='55' font-size='11' font-family='Sarabun' fill='%23ea580c' text-anchor='middle'>ภาพจำลอง: จักรยานยนต์เคลื่อนที่เร็ว</text></svg>";
+        }
+      }
+
+      // มอบหมายฟังก์ชันให้ปุ่มแก้ไขและปุ่มลบในหน้ารายละเอียดทางการทำงานร่วมกับระบบหลัก
+      document.getElementById('official-edit-btn').onclick = () => openEditModal(memberId);
+      document.getElementById('official-delete-btn').onclick = () => confirmDelete(memberId);
+    }
+
+    // === ฟังก์ชันคัดลอกประวัติข้อความทั้งหมดไปยังคลิปบอร์ดแบบสากล ===
+    function copyProfileToClipboard() {
+      const member = membersList.find(m => m.id === currentSelectedId);
+      if (!member) return;
+
+      const vehicleStatus = member.vehicleType === 'none'
+        ? "ประจำจุด / ศูนย์วิทยุ (ไม่มีพาหนะประจำตัว)"
+        : `ประเภท: ${member.vehicleType === 'van' ? 'รถพยาบาลกู้ชีพ' : 'จยย. เคลื่อนที่เร็ว'} (${member.vehicleName})`;
+
+      // ประกอบชุดประวัติทางการในรูปแบบข้อความที่เป็นสากลและเป็นทางการ
+      const clipboardText = `======================================
+แฟ้มประวัติส่วนบุคคลอาสาสมัคร ส.น.ทุ่งสองห้อง
+======================================
+[รหัสประจำตัว/รหัสเรียกขาน]: ${member.id}
+[ชื่อ-นามสกุล]: ${member.firstName} ${member.lastName}
+[วัน/เดือน/ปี เกิด]: ${member.dob || "ไม่ได้ระบุ"}
+[หน่วยงาน / สังกัดมูลนิธิ]: ${member.department}
+[เขตพื้นที่ / จุดจอดรับผิดชอบ]: ${member.policeStation}
+[ข้อมูลพาหนะฉุกเฉิน]: ${vehicleStatus}
+======================================
+ลงชื่อสำเนาจากระบบฐานข้อมูลอาสาสมัคร สน.ทุ่งสองห้อง`;
+
+      // คัดลอกข้อมูลด้วยวิธีสร้างพื้นที่ชั่วคราวเพื่อเสถียรภาพสูงสุดบนทุกหน้าต่าง iFrame
+      const tempElement = document.createElement('textarea');
+      tempElement.value = clipboardText;
+      document.body.appendChild(tempElement);
+      tempElement.select();
+
+      try {
+        const success = document.execCommand('copy');
+        if (success) {
+          showToast("📋", "คัดลอกแฟ้มประวัติข้อความไปยังคลิปบอร์ดแล้ว!");
+        } else {
+          showToast("❌", "คัดลอกข้อมูลไม่สำเร็จ");
+        }
+      } catch (err) {
+        showToast("❌", "เบราว์เซอร์ไม่รองรับคำสั่งคัดลอกในขณะนี้");
+      }
+
+      document.body.removeChild(tempElement);
+    }
+
+    // === ตัวเลือก Modal การลบข้อมูล ===
+    function confirmDelete(memberId) {
+      const member = membersList.find(m => m.id === memberId);
+      if (!member) return;
+
+      memberToDeleteId = memberId;
+      document.getElementById('delete-member-name').innerText = `${member.firstName} ${member.lastName} (${member.id})`;
+      document.getElementById('delete-modal').classList.remove('hidden');
+    }
+
+    function closeDeleteModal() {
+      memberToDeleteId = null;
+      document.getElementById('delete-modal').classList.add('hidden');
+    }
+
+    function executeDelete() {
+      if (!memberToDeleteId) return;
+
+      membersList = membersList.filter(m => m.id !== memberToDeleteId);
+      localStorage.setItem('RESCUE_MEMBERS_DB', JSON.stringify(membersList));
+
+      updateDashboard();
+      populateDepartmentFilter();
+      handleSearchAndFilters();
+      closeDeleteModal();
+
+      showToast("🗑️", "ลบข้อมูลอาสาสมัครออกจากฐานข้อมูลเรียบร้อยแล้ว");
+
+      // ถ้าย้อนกลับไปดูว่าลบหน้าต่างรายละเอียดอยู่ ให้ย้อนไปหน้าแดชบอร์ดหลัก
+      showMainDashboard();
+    }
+
+    // === ตัวเลือก Modal การบันทึกและแก้ไขข้อมูล ===
+    function openAddModal() {
+      editingMemberId = null; // สถานะเป็น เพิ่มอาสาใหม่
+      document.getElementById('modal-title-text').innerText = "ขึ้นทะเบียนอาสาสมัครและยานพาหนะ";
+      document.getElementById('modal-submit-btn-text').innerText = "บันทึกข้อมูลอาสาสมัคร";
+
+      const idInput = document.getElementById('new-member-id');
+      idInput.readOnly = false;
+      idInput.classList.remove('bg-zinc-200', 'text-zinc-500', 'cursor-not-allowed');
+
+      document.getElementById('member-form').reset();
+      hideFormError();
+
+      // เคลียร์ค่ารูปและพรีวิวภาพถ่ายก่อนหน้าทั้งหมด
+      removeUploadedImage('member');
+      removeUploadedImage('vehicle');
+      selectVehicleType('none');
+
+      document.getElementById('add-modal').classList.remove('hidden');
+    }
+
+    function openEditModal(memberId) {
+      editingMemberId = memberId;
+      const member = membersList.find(m => m.id === memberId);
+      if (!member) return;
+
+      document.getElementById('modal-title-text').innerText = "แก้ไขข้อมูลอาสาสมัครกู้ภัย";
+      document.getElementById('modal-submit-btn-text').innerText = "บันทึกการแก้ไขข้อมูล";
+
+      // กรอกค่าเดิมลงไปในฟอร์มเพื่อแก้ไข
+      const idInput = document.getElementById('new-member-id');
+      idInput.value = member.id;
+      idInput.readOnly = true; // ห้ามแก้ไขรหัสเรียกขาน
+      idInput.classList.add('bg-zinc-200', 'text-zinc-500', 'cursor-not-allowed');
+
+      document.getElementById('new-first-name').value = member.firstName;
+      document.getElementById('new-last-name').value = member.lastName;
+      document.getElementById('new-dob').value = member.dob || "";
+      document.getElementById('new-dept').value = member.department;
+      document.getElementById('new-station').value = member.policeStation;
+
+      // จัดการและดึงภาพประจำตัวกลับมา
+      base64MemberImage = member.memberImage || "";
+      if (base64MemberImage) {
+        const previewImg = document.getElementById('member-img-preview');
+        const placeholder = document.getElementById('member-img-preview-placeholder');
+        const removeBtn = document.getElementById('btn-remove-member-img');
+
+        previewImg.src = base64MemberImage;
+        previewImg.classList.remove('hidden');
+        placeholder.classList.add('hidden');
+        removeBtn.classList.remove('hidden');
+      } else {
+        removeUploadedImage('member');
+      }
+
+      // เลือกประเภทพาหนะ
+      selectVehicleType(member.vehicleType);
+
+      if (member.vehicleType !== 'none') {
+        document.getElementById('new-vehicle-name').value = member.vehicleName || "";
+        base64VehicleImage = member.vehicleImage || "";
+        if (base64VehicleImage) {
+          const previewImg = document.getElementById('vehicle-img-preview');
+          const uploadPrompt = document.getElementById('vehicle-img-upload-prompt');
+          const previewContainer = document.getElementById('vehicle-img-preview-container');
+
+          previewImg.src = base64VehicleImage;
+          previewContainer.classList.remove('hidden');
+          uploadPrompt.classList.add('hidden');
+        } else {
+          removeUploadedImage('vehicle');
+        }
+      }
+
+      hideFormError();
+      document.getElementById('add-modal').classList.remove('hidden');
+    }
+
+    function closeAddModal() {
+      document.getElementById('add-modal').classList.add('hidden');
+    }
+
+    // === ฟังก์ชันการอ่านและแปลงรูปถ่ายเป็นแบบ BASE64 เพื่อจัดเก็บลง Local Storage ===
+    function previewImage(input, target) {
+      const file = input.files[0];
+      if (!file) return;
+
+      // ป้องกันรูปภาพมีขนาดใหญ่เกินความจำเป็นของ LocalStorage
+      if (file.size > 2 * 1024 * 1024) {
+        showFormError("ขนาดไฟล์ภาพต้องไม่เกิน 2MB เพื่อประสิทธิภาพการบันทึกข้อมูลแบบไร้สาย");
+        input.value = "";
+        return;
+      }
+
+      hideFormError();
+      const reader = new FileReader();
+
+      reader.onload = function (e) {
+        const base64Result = e.target.result;
+
+        if (target === 'member') {
+          base64MemberImage = base64Result;
+          const previewImg = document.getElementById('member-img-preview');
+          const placeholder = document.getElementById('member-img-preview-placeholder');
+          const removeBtn = document.getElementById('btn-remove-member-img');
+
+          previewImg.src = base64Result;
+          previewImg.classList.remove('hidden');
+          placeholder.classList.add('hidden');
+          removeBtn.classList.remove('hidden');
+        } else if (target === 'vehicle') {
+          base64VehicleImage = base64Result;
+          const previewImg = document.getElementById('vehicle-img-preview');
+          const uploadPrompt = document.getElementById('vehicle-img-upload-prompt');
+          const previewContainer = document.getElementById('vehicle-img-preview-container');
+
+          previewImg.src = base64Result;
+          previewContainer.classList.remove('hidden');
+          uploadPrompt.classList.add('hidden');
+        }
+      };
+
+      reader.readAsDataURL(file);
+    }
+
+    // === ลบและเคลียร์รูปภาพพรีวิวออก ===
+    function removeUploadedImage(type) {
+      if (type === 'member') {
+        base64MemberImage = "";
+        document.getElementById('input-member-img').value = "";
+        const previewImg = document.getElementById('member-img-preview');
+        const placeholder = document.getElementById('member-img-preview-placeholder');
+        const removeBtn = document.getElementById('btn-remove-member-img');
+
+        previewImg.src = "";
+        previewImg.classList.add('hidden');
+        placeholder.classList.remove('hidden');
+        removeBtn.classList.add('hidden');
+      } else {
+        base64VehicleImage = "";
+        document.getElementById('input-vehicle-img').value = "";
+        const previewImg = document.getElementById('vehicle-img-preview');
+        const uploadPrompt = document.getElementById('vehicle-img-upload-prompt');
+        const previewContainer = document.getElementById('vehicle-img-preview-container');
+
+        previewImg.src = "";
+        previewContainer.classList.add('hidden');
+        uploadPrompt.classList.remove('hidden');
+      }
+    }
+
+    // === จัดการแผงเลือกประเภทยานพาหนะกู้ชีพกู้ภัย ===
+    function selectVehicleType(type) {
+      selectedVehicleTypeForForm = type;
+
+      const btnNone = document.getElementById('btn-vehicle-none');
+      const btnVan = document.getElementById('btn-vehicle-van');
+      const btnMotorcycle = document.getElementById('btn-vehicle-motorcycle');
+
+      btnNone.className = "p-3 border border-zinc-200 text-zinc-600 rounded-xl text-center text-xs font-bold transition flex flex-col items-center justify-center space-y-1";
+      btnVan.className = "p-3 border border-zinc-200 text-zinc-600 rounded-xl text-center text-xs font-bold transition flex flex-col items-center justify-center space-y-1";
+      btnMotorcycle.className = "p-3 border border-zinc-200 text-zinc-600 rounded-xl text-center text-xs font-bold transition flex flex-col items-center justify-center space-y-1";
+
+      const detailsSection = document.getElementById('vehicle-details-section');
+      const nameInput = document.getElementById('new-vehicle-name');
+
+      if (type === 'none') {
+        btnNone.className = "p-3 border-2 border-zinc-500 bg-zinc-100 text-zinc-800 rounded-xl text-center text-xs font-bold transition flex flex-col items-center justify-center space-y-1";
+        detailsSection.classList.add('hidden');
+        nameInput.removeAttribute('required');
+      } else if (type === 'van') {
+        btnVan.className = "p-3 border-2 border-rose-500 bg-rose-50 text-rose-800 rounded-xl text-center text-xs font-bold transition flex flex-col items-center justify-center space-y-1";
+        detailsSection.classList.remove('hidden');
+        nameInput.setAttribute('required', 'true');
+      } else if (type === 'motorcycle') {
+        btnMotorcycle.className = "p-3 border-2 border-orange-500 bg-orange-50 text-orange-800 rounded-xl text-center text-xs font-bold transition flex flex-col items-center justify-center space-y-1";
+        detailsSection.classList.remove('hidden');
+        nameInput.setAttribute('required', 'true');
+      }
+    }
+
+    // === แจ้งข้อผิดพลาดบนฟอร์มกรอก ===
+    function showFormError(message) {
+      const errorBox = document.getElementById('form-error-alert');
+      const errorText = document.getElementById('form-error-message');
+
+      errorText.innerText = message;
+      errorBox.classList.remove('hidden');
+      errorBox.classList.add('flex');
+    }
+
+    function hideFormError() {
+      const errorBox = document.getElementById('form-error-alert');
+      errorBox.classList.remove('flex');
+      errorBox.classList.add('hidden');
+    }
+
+    // === บันทึกกำลังพลผู้สมัครและยานพาหนะหลัก (SAVE & UPDATE FUNCTION) ===
+    function saveNewMember(e) {
+      e.preventDefault();
+      hideFormError();
+
+      const memberId = document.getElementById('new-member-id').value.trim();
+      const firstName = document.getElementById('new-first-name').value.trim();
+      const lastName = document.getElementById('new-last-name').value.trim();
+      const dob = document.getElementById('new-dob').value.trim();
+      const department = document.getElementById('new-dept').value.trim();
+      const policeStation = document.getElementById('new-station').value.trim();
+
+      if (!memberId) {
+        showFormError("กรุณาระบุรหัสเรียกขานประจำตัวอาสาสมัคร");
+        return;
+      }
+
+      // ตรวจสอบไม่ให้คีย์รหัสเรียกขานซ้ำ (เฉพาะเคสเพิ่มรายชื่อใหม่)
+      if (editingMemberId === null) {
+        const isDuplicateId = membersList.some(m => m.id.toLowerCase() === memberId.toLowerCase());
+        if (isDuplicateId) {
+          showFormError(`รหัสเรียกขาน "${memberId}" มีผู้อื่นใช้งานแล้วในทำเนียบกู้ภัย`);
+          return;
+        }
+      }
+
+      let vehicleName = "";
+      if (selectedVehicleTypeForForm !== 'none') {
+        vehicleName = document.getElementById('new-vehicle-name').value.trim();
+        if (!vehicleName) {
+          showFormError("กรุณาระบุยี่ห้อ รุ่น และเลขทะเบียนรถประจำตัวกู้ชีพ");
+          return;
+        }
+      }
+
+      const isAssistant = (selectedVehicleTypeForForm === 'none');
+
+      if (editingMemberId !== null) {
+        // อัปเดตข้อมูลอาสาเดิม
+        const index = membersList.findIndex(m => m.id === editingMemberId);
+        if (index !== -1) {
+          membersList[index].firstName = firstName;
+          membersList[index].lastName = lastName;
+          membersList[index].dob = dob;
+          membersList[index].department = department;
+          membersList[index].policeStation = policeStation;
+          membersList[index].vehicleType = selectedVehicleTypeForForm;
+          membersList[index].vehicleName = isAssistant ? "" : vehicleName;
+          membersList[index].memberImage = base64MemberImage;
+          membersList[index].vehicleImage = isAssistant ? "" : base64VehicleImage;
+
+          showToast("📝", `แก้ไขประวัติของคุณ ${firstName} เรียบร้อยแล้ว`);
+        }
+      } else {
+        // เพิ่มข้อมูลกำลังพลใหม่
+        const colors = ["bg-red-600", "bg-rose-600", "bg-orange-600", "bg-emerald-600", "bg-blue-600", "bg-zinc-700"];
+        const randomColor = colors[Math.floor(Math.random() * colors.length)];
+
+        const newMember = {
+          id: memberId,
+          firstName: firstName,
+          lastName: lastName,
+          dob: dob,
+          department: department,
+          vehicleType: selectedVehicleTypeForForm,
+          vehicleName: isAssistant ? "" : vehicleName,
+          policeStation: policeStation,
+          avatarColor: isAssistant ? "bg-zinc-500" : randomColor,
+          memberImage: base64MemberImage,
+          vehicleImage: isAssistant ? "" : base64VehicleImage
+        };
+        membersList.unshift(newMember);
+
+        showToast("✨", `ลงทะเบียนอาสาใหม่ ${firstName} สำเร็จแล้ว`);
+      }
+
+      // บันทึกและรีสตาร์ททำเนียบทั้งหมด
+      localStorage.setItem('RESCUE_MEMBERS_DB', JSON.stringify(membersList));
+
+      closeAddModal();
+      base64MemberImage = "";
+      base64VehicleImage = "";
+      currentSelectedId = memberId;
+
+      populateDepartmentFilter();
+      updateDashboard();
+
+      // คืนค่าการค้นหาหลัก
+      document.getElementById('search-input').value = "";
+      document.getElementById('filter-dept').value = "all";
+      document.getElementById('filter-vehicle').value = "all";
+
+      handleSearchAndFilters();
+
+      // หลังจากอัปเดต หรือบันทึกใหม่ ให้เปิดแสดงแฟ้มรายละเอียดอาสาท่านนี้ทันที
+      showOfficialProfile(memberId);
+    }
+  </script>
+
+</body>
+
+</html>
